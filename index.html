@@ -1388,6 +1388,8 @@ const Anim = (() => {
 
   // PEITO
   def('benchFlat', { b: { ...LIE, ep: [.4, 1] }, k: [{ Aa: [106, 80] }, { Aa: [123, 116] }], hi: ['chest', 'triceps', 'fdelt'], pr: j => benchUnder(j), tip: 'bench' });
+  // supino reto articulado (deitado, alavancas com anilhas): eixo atrás da cabeça, pegadas sobem em arco sobre o peito
+  def('benchLever', { b: { ...LIE, ep: [.4, 1] }, k: [{ Aa: [106, 80] }, { Aa: [123, 116] }], hi: ['chest', 'triceps', 'fdelt'], pr: j => benchUnder(j) + G.post(46, 118) + lever(j.arms[0][2], [46, 118]), mc: j => ci(j.arms[0][2], 3.5, 'hdl'), tip: 'benchLever' });
   def('benchClose', { b: { ...LIE, ep: [.6, 1] }, k: [{ Aa: [106, 80] }, { Aa: [126, 118] }], hi: ['triceps', 'chest'], pr: j => benchUnder(j), tip: 'benchClose' });
   def('benchIncline', { b: { x: 142, y: 150, t: -135, La: [182, 186], ep: [.3, 1] }, k: [{ Aa: [111, 66] }, { Aa: [121, 114] }], hi: ['chest', 'fdelt', 'triceps'], pr: j => benchUnder(j, -14, 18) + G.pad([j.H[0] - 6, j.H[1] + 10], [j.H[0] + 20, j.H[1] + 10], 7), tip: 'benchIncline' });
   def('benchDecline', { b: { x: 150, y: 122, t: -70, La: [180, 160], kp: [.2, -1], ep: [.3, 1] }, k: [{ Aa: [112, 86] }, { Aa: [121, 124] }], hi: ['chest', 'triceps'], pr: j => benchUnder(j, -14, 16) + G.roller([186, 154], 6), tip: 'benchDecline' });
@@ -1767,6 +1769,7 @@ X('peito', S, 'Supino declinado na máquina (peitoral inferior)', 'benchDecline'
 X('peito', S, 'Crossover na polia alta (ênfase no peitoral inferior)', 'crossHigh', 'cb');
 X('peito', S, 'Supino declinado com barra', 'benchDecline', 'bar');
 X('peito', S, 'Supino reto na máquina (chest press)', 'chestPress', 'mc');
+X('peito', S, 'Supino reto articulado com anilhas', 'benchLever', 'pm');
 X('peito', S, 'Supino reto com halteres', 'benchFlat', 'db');
 X('peito', S, 'Supino reto com barra', 'benchFlat', 'bar');
 X('peito', S, 'Crucifixo no crossover à altura do peito', 'crossMid', 'cb');
@@ -2042,6 +2045,7 @@ const TIPS = {
   benchClose: ['Pegada na largura dos ombros, cotovelos junto ao corpo.', 'Desça até a parte baixa do peito sem abrir os cotovelos.', 'Empurre estendendo bem os cotovelos para focar o tríceps.'],
   benchIncline: ['Banco entre 30° e 45°, escápulas apoiadas e retraídas.', 'Desça até a parte alta do peito, cotovelos a ~60° do tronco.', 'Empurre na vertical, sem tirar o quadril do banco.'],
   benchDecline: ['Prenda os pés no apoio e deixe o quadril firme no banco.', 'Desça a carga até a parte baixa do peito.', 'Empurre controlando, sem bater a carga no topo.'],
+  benchLever: ['Deite com as pegadas na linha do meio do peito e os pés firmes no chão.', 'Escápulas para trás e para baixo, peito alto durante todo o movimento.', 'Empurre as alavancas sem travar os cotovelos e desça devagar até perto do peito.'],
   chestPress: ['Ajuste o banco para a pegada ficar na altura do meio do peito.', 'Costas apoiadas e escápulas para trás.', 'Empurre sem travar os cotovelos e volte devagar.'],
   fly: ['Cotovelos levemente flexionados durante todo o arco.', 'Abra os braços até sentir alongar o peitoral, sem passar da linha dos ombros.', 'Feche como se abraçasse um barril, contraindo o peito.'],
   pecdeck: ['Ajuste o banco para os cotovelos ficarem na altura dos ombros.', 'Feche os braços à frente, contraindo o peitoral por 1 segundo.', 'Volte devagar até um alongamento confortável.'],
@@ -3314,7 +3318,7 @@ function areaOf(e) {
 function exMatch(e, f, skip) {
   if (f.g !== 'all' && !e.groups.includes(f.g)) return false;
   const nq = f.q ? norm(f.q).trim() : '';
-  if (nq && !norm(e.name + ' ' + e.sub + ' ' + EQUIP[e.eq].name + ' ' + (areaOf(e) || '')).includes(nq)) return false;
+  if (nq) { const hay = norm(e.name + ' ' + e.sub + ' ' + EQUIP[e.eq].name + ' ' + (areaOf(e) || '')); if (!nq.split(/\s+/).every(w => hay.includes(w))) return false; } // todas as palavras, em qualquer ordem
   if (skip !== 'e' && f.e.length && !f.e.includes(isCS(f.g) ? e.sub : EQ_CAT[e.eq])) return false;
   if (skip !== 's' && f.s.length && !(e.group === f.g && f.s.includes(areaOf(e)))) return false;
   return true;
