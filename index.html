@@ -547,6 +547,7 @@ textarea.inp { height: 110px; padding: 10px 14px; font: 13px/1.4 ui-monospace, m
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
 .wlist { display: flex; flex-wrap: wrap; gap: 6px; }
 .wlist span { font: 600 14px var(--round); padding: 5px 10px; border-radius: 12px; background: var(--fill); color: var(--muted); }
+.wl-sum { margin: -2px 4px 10px; color: var(--text); font-size: 15px; font-weight: 600; }
 
 /* resumo / foguinho grande */
 .sum-hero { text-align: center; padding: 4px 0 4px; }
@@ -3794,6 +3795,14 @@ function platesSVG(w) {
   const txt = used.length ? `Barra 20 kg + de cada lado: ${used.map(fmtW).join(' + ')} kg${rem > 0 ? ' (aprox.)' : ''}` : 'Só a barra (20 kg)';
   return s + `<p>${txt}</p>`;
 }
+// lista longa: resume o intervalo e o passo e mostra os primeiros valores em sequência (sem pular nenhum)
+function wlistHTML(wl) {
+  const chip = v => `<span>${fmtW(v)}</span>`;
+  if (wl.length <= 40) return `<div class="wlist">${wl.map(chip).join('')}</div>`;
+  const cnt = {}; for (let n = 1; n < wl.length; n++) { const d = Math.round((wl[n] - wl[n - 1]) * 100) / 100; cnt[d] = (cnt[d] || 0) + 1; }
+  const step = +Object.entries(cnt).sort((x, y) => y[1] - x[1])[0][0], last = wl[wl.length - 1];
+  return `<p class="wl-sum">De ${fmtW(wl[0])} a ${fmtW(last)} kg, de ${fmtW(step)} em ${fmtW(step)} kg</p><div class="wlist">${wl.slice(0, 20).map(chip).join('')}<span>… até ${fmtW(last)}</span></div>`;
+}
 function openWeightPicker(i, j) {
   const s = curS(), wu = i === 'w', it = itm(s, i), e = EXI[it.ex], list = WEIGHTS[e.eq] || WEIGHTS.mc, last = lastPerf(it.ex, s.date, gymOf(s)), sg = !wu && suggest(it.ex, s.date, true, gymOf(s));
   const wuStart = last && last.top != null ? last.top * 0.5 : null;
@@ -3934,7 +3943,7 @@ function openExInfo(id, gym) {
   } else if (hh.length) {
     b += `<h2 class="sec">Seu histórico</h2><div class="list"><div class="hist">` + hh.slice(-6).reverse().map(x => `<div class="hr"><span>${fmtShort(x.date)}</span><span>${x.sets.map(z => z.r + unitLabel(e)).join(' · ')}</span><b></b></div>`).join('') + '</div></div>';
   }
-  if (wl) b += `<h2 class="sec">Pesos disponíveis <small>${EQUIP[e.eq].unit}</small></h2><div class="wlist">${(wl.length > 40 ? wl.filter((v, n) => n % Math.ceil(wl.length / 30) === 0) : wl).map(v => `<span>${fmtW(v)}</span>`).join('')}${wl.length > 40 ? `<span>até ${fmtW(wl[wl.length - 1])}</span>` : ''}</div>`;
+  if (wl) b += `<h2 class="sec">Pesos disponíveis <small>${EQUIP[e.eq].unit}</small></h2>${wlistHTML(wl)}`;
   const foot = cur && !cur.end ? `<button class="btn primary tap" data-a="addToCur" data-id="${id}">${I.plus} Adicionar ao treino</button>` : '';
   openSheet({ title: esc(e.name), body: b, foot, full: true, key: 'ex' });
 }
