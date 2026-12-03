@@ -1442,6 +1442,29 @@ const Anim = (() => {
   def('curlAlt', { b: { ...ST, a1: 2, b1: 2 }, k: [{ a2: 4, b2: 4 }, { a2: 148, b2: 4 }, { a2: 4, b2: 4 }, { a2: 4, b2: 148 }], lp: 'cyc', d: [900, 1100, 900, 1100], hi: ['biceps'], tip: 'curlAlt' });
   def('curlUni', { b: { ...ST, a1: 2, b1: 0, b2: 2 }, k: [{ a2: 4 }, { a1: 8, a2: 148 }], cab: [176, 184], one: 1, hi: ['biceps'], tip: 'curl' });
   def('hammer', { b: { ...ST, a1: 2 }, k: [{ a2: 4 }, { a1: 6, a2: 146 }], cab: [176, 184], at: 'v', hi: ['biceps', 'forearm'], tip: 'hammer' });
+
+  // ANTEBRAÇO
+  // rosca de punho: sentado, antebraços apoiados nas coxas e punhos além dos joelhos; só a mão se move (ângulo wa)
+  const WRIST = { x: 98, y: 146, t: 132, h: 26, l1: 92, l2: 2, Ea: [122, 140], Aa: [146, 140] };
+  const wristHand = (j, eq) => {
+    const W = j.arms[0][2], v = dir(j.P.wa), tip = add(W, v, 9);
+    let s = ln(W, tip, 'lb', 7);
+    if (eq === 'cb') { const c = [204, 184]; s += ln(c, tip, 'cb') + ci(c, 4.5, 'pul') + ci(tip, 3, 'hdl'); }
+    else if (eq === 'db') s += dumbbell(tip, [-v[1], v[0]]);
+    else s += plateS(tip, 8);
+    return s;
+  };
+  def('wristCurl', { b: WRIST, k: [{ wa: 22 }, { wa: 148 }], d: [900, 1100], hi: ['forearm'], pr: () => G.bench(56, 112, 155), pf: (j, ms, eq) => wristHand(j, eq), at: 'none', tip: 'wristCurl' });
+  def('wristExt', { b: WRIST, k: [{ wa: 6 }, { wa: 116 }], d: [900, 1100], hi: ['forearm'], pr: () => G.bench(56, 112, 155), pf: (j, ms, eq) => wristHand(j, eq), at: 'none', tip: 'wristExt' });
+  // rosca inversa: o movimento da rosca direta, com pegada pronada (antebraço em destaque)
+  def('reverseCurl', { b: { ...ST, a1: 2 }, k: [{ a2: 4 }, { a1: 8, a2: 140 }], cab: [176, 184], hi: ['forearm', 'biceps'], tip: 'reverseCurl' });
+  // rolo de punho: braços estendidos à frente; o rolo gira (rr) e a anilha sobe pela corda (ry)
+  def('wristRoller', { b: { ...ST, a1: 88, a2: 88 }, k: [{ ry: 106, rr: 0 }, { ry: 38, rr: 1080 }], d: [2600, 2000], h: [300, 300], hi: ['forearm', 'fdelt'], at: 'none', pf: j => {
+    const h = j.arms[0][2], p = [h[0], h[1] + j.P.ry];
+    return ln(h, p, 'rope', 2) + G.roller(h, 6) + ln(h, add(h, dir(j.P.rr), 5.5), 'eq', 2) + ci(p, 10, 'plate') + ci(p, 2.5, 'hub');
+  }, tip: 'wristRoller' });
+  // suspensão na barra fixa: braços estendidos, só um leve ajuste de ombros
+  def('deadHang', { v: 'F', b: { t: 180, Aa: [146, 18], ep: [1, .4], L: [2, 64], lpj: 3, x: 120 }, k: [{ y: 114 }, { y: 110 }], d: [1600, 1600], h: [900, 900], hi: ['forearm', 'lats'], pr: () => ln([56, 17], [184, 17], 'eq', 5) + G.post(58, 17) + G.post(182, 17), at: 'none', tip: 'deadHang' });
   def('concentration', { b: { x: 96, y: 147, t: 146, l1: 88, l2: -4, a1: 14, b1: 30, b2: 70 }, k: [{ a2: 2 }, { a2: 165 }], hi: ['biceps'], pr: () => G.bench(58, 112, 156), one: 1, tip: 'concentration' });
   def('inclineCurl', { b: { x: 118, y: 150, t: -145, La: [160, 186], a1: 0 }, k: [{ a2: 0 }, { a2: 150 }], hi: ['biceps'], pr: j => benchUnder(j, -12, 16), tip: 'inclineCurl' });
   def('preacher', { b: { x: 96, y: 150, t: 172, La: [140, 186], a1: 42 }, k: [{ a2: 56 }, { a2: 170 }], hi: ['biceps'], pr: j => { const s = j.N, e = j.arms[0][1], n = dir(-48); const a = add(lerp(s, e, .2), n, 7), b = add(e, n, 7); return G.seat(j, 10) + G.pad(a, b, 9) + ln(lerp(a, b, .5), [lerp(a, b, .5)[0], FL], 'eq', 3); }, tip: 'preacher' });
@@ -1662,7 +1685,7 @@ const Anim = (() => {
     if (a.pr) s += a.pr(j, ms || 0);
     s += (j.F ? figF(j) : figS(j));
     s += (j.F ? hiF(j, tags) : hiS(j, tags));
-    if (a.pf) s += a.pf(j, ms || 0);
+    if (a.pf) s += a.pf(j, ms || 0, eq);
     s += loads(a, j, eq, opts);
     if (a.rot) s = `<g transform="rotate(${a.rot} 120 160)">${s}</g>`;
     return s;
@@ -1707,6 +1730,7 @@ const GROUPS = [
   { id: 'ombros', name: 'Ombros', short: 'Ombros' },
   { id: 'biceps', name: 'Bíceps', short: 'Bíceps' },
   { id: 'triceps', name: 'Tríceps', short: 'Tríceps' },
+  { id: 'antebraco', name: 'Antebraço', short: 'Antebr.' },
   { id: 'pernas', name: 'Pernas', short: 'Pernas' },
   { id: 'gluteos', name: 'Glúteos', short: 'Glúteos' },
   { id: 'panturrilhas', name: 'Panturrilhas', short: 'Pantur.' },
@@ -1839,6 +1863,16 @@ X('triceps', 'Pesos livres e peso corporal', 'Supino fechado com barra', 'benchC
 X('triceps', 'Pesos livres e peso corporal', 'Mergulho nas paralelas', 'dipTri', 'bw');
 X('triceps', 'Máquinas', 'Máquina de tríceps sentado', 'tricepsMachine', 'mc');
 X('triceps', 'Máquinas', 'Máquina de mergulho (dip machine)', 'dipMachine', 'mc');
+// Antebraço
+X('antebraco', 'Pesos livres', 'Rosca de punho com barra reta montada', 'wristCurl', 'fbar');
+X('antebraco', 'Pesos livres', 'Rosca de punho com halteres', 'wristCurl', 'db');
+X('antebraco', 'Pesos livres', 'Rosca de punho inversa com barra reta montada', 'wristExt', 'fbar');
+X('antebraco', 'Pesos livres', 'Rosca de punho inversa com halteres', 'wristExt', 'db');
+X('antebraco', 'Pesos livres', 'Rosca inversa com barra W montada', 'reverseCurl', 'ez');
+X('antebraco', 'Pesos livres', 'Rolo de punho com anilha', 'wristRoller', 'pl');
+X('antebraco', 'Polias', 'Rosca de punho na polia baixa', 'wristCurl', 'cb');
+X('antebraco', 'Polias', 'Rosca inversa na polia baixa', 'reverseCurl', 'cb');
+X('antebraco', 'Peso corporal', 'Suspensão na barra fixa', 'deadHang', 'bw', { unit: 's' });
 // 09 Pernas
 S = 'Quadríceps · máquinas';
 X('pernas', S, 'Cadeira extensora', 'legExt', 'mc');
@@ -2039,6 +2073,9 @@ X('alongamento', S, 'Postura da criança', 'childPose', 'stretch');
 X('alongamento', S, 'Cobra (abdômen)', 'cobra', 'stretch');
 X('alongamento', S, 'Torção de tronco sentado', 'stSeatedTwist', 'stretch');
 X('alongamento', S, 'Lombar — joelhos ao peito', 'stKneesChest', 'stretch');
+// também trabalham o antebraço (aparecem nos dois grupos)
+X('antebraco', 'Pesos livres', 'Rosca martelo com halteres', 'hammer', 'db');
+X('antebraco', 'Pesos livres', 'Farmer walk com halteres pesados', 'farmer', 'db', { unit: 's' });
 
 /* ============ Como fazer ============ */
 const TIPS = {
@@ -2084,6 +2121,11 @@ const TIPS = {
   reverseCross: ['Cabos cruzados, polias altas.', 'Abra os braços para trás na altura dos ombros.', 'Volte controlando até as mãos se cruzarem.'],
   curl: ['Cotovelos colados ao tronco e parados.', 'Suba a carga flexionando apenas os cotovelos.', 'Desça devagar até estender os braços.'],
   curlAlt: ['Cotovelos fixos ao lado do corpo.', 'Suba um halter de cada vez girando a palma para cima.', 'Desça controlando antes de subir o outro.'],
+  wristCurl: ['Sente na ponta do banco com os antebraços apoiados nas coxas, palmas para cima.', 'Deixe os punhos passarem dos joelhos e mova só as mãos.', 'Desça até alongar e suba fechando o punho, sem tirar o antebraço da coxa.'],
+  wristExt: ['Antebraços apoiados nas coxas, palmas para baixo.', 'Suba as costas da mão levando o punho para trás.', 'Use carga leve e desça devagar.'],
+  reverseCurl: ['Pegada pronada (palmas para baixo), na largura dos ombros.', 'Suba sem afastar os cotovelos do corpo e com o punho firme.', 'Desça devagar, sem embalar o tronco.'],
+  wristRoller: ['Braços estendidos à frente, na altura dos ombros.', 'Gire o rolo com os punhos, uma mão de cada vez, até a anilha subir.', 'Desenrole devagar, controlando a descida.'],
+  deadHang: ['Segure a barra com as mãos na largura dos ombros.', 'Fique pendurado com os braços estendidos e os ombros ativos.', 'Aperte a barra com força e respire durante todo o tempo.'],
   hammer: ['Pegada neutra, palmas viradas uma para a outra.', 'Suba sem afastar os cotovelos do corpo.', 'Desça devagar mantendo o punho firme.'],
   concentration: ['Sentado, cotovelo apoiado na parte interna da coxa.', 'Suba o halter em direção ao ombro.', 'Desça até quase estender, sem apoiar a carga.'],
   inclineCurl: ['Banco a ~45°, braços pendurados atrás da linha do tronco.', 'Suba sem mover os cotovelos para frente.', 'Desça até alongar bem o bíceps.'],
@@ -3391,7 +3433,7 @@ function gymChips() {
   return `<div class="chips scroll gymbar" style="margin-top:2px">${lg.map(g => `<button class="chip tap ${g.id === pGym() ? 'on' : ''}" data-a="pGymSel" data-g="${g.id}">${I.pin}${esc(g.name)}${g.arch ? ' (removida)' : ''}</button>`).join('')}</div>`;
 }
 const PERIODS = [['1m', '1M', 31], ['3m', '3M', 92], ['6m', '6M', 183], ['all', 'Tudo', 1e5]];
-const GCOL = { peito: '#FF5E1A', costas: '#007AFF', ombros: '#AF52DE', biceps: '#FF2D55', triceps: '#FF9500', pernas: '#34C759', gluteos: '#E5487F', panturrilhas: '#30B0C7', abdomen: '#5856D6' };
+const GCOL = { peito: '#FF5E1A', costas: '#007AFF', ombros: '#AF52DE', biceps: '#FF2D55', triceps: '#FF9500', pernas: '#34C759', gluteos: '#E5487F', panturrilhas: '#30B0C7', abdomen: '#5856D6', antebraco: '#A2845E' };
 const gCol = g => GCOL[g] || '#FF5E1A';
 // resumo de um exercício: primeiro → atual (todo o histórico)
 function exTrend(id, gym) {
