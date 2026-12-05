@@ -1089,6 +1089,20 @@ html.dark .tip { background: #48484e; }
 .wp-off > span { flex: 1; }
 .wp-off small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 2px; }
 
+
+/* aba Treinos: pesos que você vem usando em cada exercício do treino */
+.er-t small em { font-style: normal; font-weight: 600; color: var(--text2); }
+.er-w { grid-column: 1 / -1; margin: 8px 0 4px 34px; padding: 12px 12px 11px; border-radius: 14px; background: var(--fill); animation: rise .4s var(--ease); }
+.er-wh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.er-wh b { font-size: 14px; font-weight: 600; }
+.er-wh .link { font-size: 13px; }
+.er-w p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.er-when { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+.er-sets { display: flex; flex-wrap: wrap; gap: 6px; }
+.er-sets span { font: 600 13.5px var(--round); padding: 5px 9px; border-radius: 10px; background: var(--surface); }
+.er-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+.er-stats b { color: var(--text); font: 700 14px var(--round); margin-right: 4px; }
+.er-stats .nx b { color: var(--green-ink); }
 </style>
 </head>
 <body>
@@ -3914,13 +3928,28 @@ function edBody() {
 const edGyms = () => gyms().map(g => `<button class="chip tap ${ED.gym === g.id ? 'on' : ''}" data-a="edGym" data-g="${g.id}">${I.pin}${esc(g.name)}</button>`).join('');
 const edColors = () => WCOLORS.map(c => `<button class="tap ${ED.color === c ? 'on' : ''}" style="--c:${c}" data-a="edColor" data-c="${c}" aria-label="Cor"></button>`).join('');
 const edGroups = () => STRENGTH_GROUPS.map(g => `<button class="chip tap ${ED.groups.includes(g.id) ? 'on' : ''}" data-a="edGroup" data-g="${g.id}">${g.name}</button>`).join('');
+// pesos que você vem usando no exercício (na academia do treino); o aquecimento não entra
+function curWeight(exId, gym) { const hh = hist(exId, gym); for (let n = hh.length - 1; n >= 0; n--) if (hh[n].top != null) return hh[n].top; return null; }
+function edWeights(exId, gym) {
+  const e = EXI[exId], hh = hist(exId, gym);
+  const head = `<div class="er-wh"><b>Seus pesos</b>${hh.length ? `<button class="link tap" data-a="edExInfo" data-id="${exId}">ver histórico</button>` : ''}</div>`;
+  if (!hh.length) return `<div class="er-w">${head}<p>Você ainda não fez este exercício${multiGym() ? ' nesta academia' : ''}. Os pesos aparecem aqui depois do primeiro treino.</p></div>`;
+  const last = hh[hh.length - 1];
+  const fs = z => e.unit === 'reps' ? (z.w != null ? `${fmtW(z.w)} kg × ${z.r}` : `${z.r} reps`) : `${z.r}${unitLabel(e)}`;
+  const tops = hh.filter(x => x.top != null), best = tops.length ? Math.max(...tops.map(x => x.top)) : null, sg = suggest(exId, todayISO(), false, gym);
+  let h = head + `<small class="er-when">Último treino · ${fmtShort(last.date)}</small><div class="er-sets">${last.sets.map(z => `<span>${fs(z)}</span>`).join('')}</div>`;
+  if (tops.length) h += `<div class="er-stats"><span><b>${fmtW(tops[tops.length - 1].top)} kg</b>atual</span><span><b>${fmtW(best)} kg</b>recorde</span>${sg ? `<span class="nx"><b>${fmtW(sg.to)} kg</b>próximo passo</span>` : ''}</div>`;
+  return `<div class="er-w">${h}</div>`;
+}
 function edList() {
   if (!ED.items.length) return `<div class="empty" style="margin-bottom:8px">Adicione os exercícios na ordem em que vai fazer. Depois é só segurar e arrastar para mudar a ordem.</div>`;
   return ED.items.map((it, i) => {
     const e = EXI[it.ex]; if (!e) return '';
     const ul = unitLabel(e);
     const x = ED.openRow === i ? `<div class="er-x"><label>Séries<div class="step"><button class="tap" data-a="edSets" data-i="${i}" data-v="-1">${I.minus}</button><span>${it.sets}</span><button class="tap" data-a="edSets" data-i="${i}" data-v="1">${I.plus}</button></div></label><label>${e.unit === 's' ? 'Segundos' : e.unit === 'm' ? 'Metros' : 'Repetições'}<input class="inp" data-in="edReps" data-i="${i}" value="${esc(it.reps)}" inputmode="text" maxlength="7"></label></div>` : '';
-    return `<div class="er" data-i="${i}"><span class="er-h" aria-label="Arrastar">${I.drag}</span><span class="er-n">${i + 1}º</span>${thumb(e)}<button class="er-t" data-a="edRow" data-i="${i}"><b>${esc(e.name)}</b><small>${e.eq === 'cardio' || e.eq === 'stretch' ? EQUIP[e.eq].name : `${it.sets} × ${esc(it.reps)}${ul ? ' ' + ul : ''}`} · toque para ajustar</small></button><span class="er-a"><button class="tap" data-a="edDel" data-i="${i}" aria-label="Remover">${I.x}</button></span>${x}</div>`;
+    const strength = e.eq !== 'cardio' && e.eq !== 'stretch', cw = strength ? curWeight(it.ex, ED.gym) : null;
+    const wp = ED.openRow === i && strength ? edWeights(it.ex, ED.gym) : '';
+    return `<div class="er" data-i="${i}"><span class="er-h" aria-label="Arrastar">${I.drag}</span><span class="er-n">${i + 1}º</span>${thumb(e)}<button class="er-t" data-a="edRow" data-i="${i}"><b>${esc(e.name)}</b><small>${strength ? `${it.sets} × ${esc(it.reps)}${ul ? ' ' + ul : ''}` : EQUIP[e.eq].name} · ${cw != null ? `<em>${fmtW(cw)} kg</em>` : 'toque para ajustar'}</small></button><span class="er-a"><button class="tap" data-a="edDel" data-i="${i}" aria-label="Remover">${I.x}</button></span>${x}${wp}</div>`;
   }).join('');
 }
 function edRefresh() { const l = $('#ed-l'); if (l) { l.innerHTML = edList(); hydrate(l); edSortable(); } }
@@ -4344,6 +4373,7 @@ const ACT = {
   // editor
   edColor: t => { ED.color = t.dataset.c; $('#ed-c').innerHTML = edColors(); buzz(5); },
   edGroup: t => { const g = t.dataset.g, n = ED.groups.indexOf(g); if (n >= 0) ED.groups.splice(n, 1); else ED.groups.push(g); $('#ed-g').innerHTML = edGroups(); buzz(5); },
+  edExInfo: t => openExInfo(t.dataset.id, ED.gym),
   edRow: t => { const i = +t.dataset.i; ED.openRow = ED.openRow === i ? -1 : i; edRefresh(); },
   edDel: t => { ED.items.splice(+t.dataset.i, 1); ED.openRow = -1; edRefresh(); buzz(6); },
   edSets: t => { const it = ED.items[+t.dataset.i]; it.sets = clamp((+it.sets || 3) + (+t.dataset.v), 1, 12); edRefresh(); buzz(4); },
